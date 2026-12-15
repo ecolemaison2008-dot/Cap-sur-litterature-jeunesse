@@ -696,7 +696,9 @@
       .aide ol.criteres { margin: 0 0 8px; padding-left: 22px; }
       .aide ol.criteres li { margin-bottom: 6px; }
       .aide .point-depart { font-weight: 600; }
-      .btn-signaler { display: inline-block; margin-top: 16px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--marine); color: var(--marine); background: #fff; font-size: 0.88rem; font-weight: 600; text-decoration: none; }
+      .actions-fiche { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .actions-fiche .btn-ajout-fiche { margin: 0; }
+      .btn-signaler { display: inline-block; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--marine); color: var(--marine); background: #fff; font-size: 0.88rem; font-weight: 600; text-decoration: none; }
       .btn-signaler:hover { background: #eef2f8; }
     </style>
   </head>
@@ -787,8 +789,6 @@
               <thead><tr><th scope="col">Cycle scolaire</th><th scope="col">Nombre de titres</th></tr></thead>
               <tbody id="aide-cycles"></tbody>
             </table>
-            <h3>Comment le cycle est attribué</h3>
-            <p>Le cycle correspond à l'âge où l'enfant peut lire le livre seul et le comprendre. L'âge est vérifié autant que possible auprès de l'éditeur, d'un catalogue ou de sélections reconnues comme Constellations, du ministère de l'Éducation du Québec. Si le contenu le demande, le livre est placé dans un cycle plus élevé, et l'aperçu le signale par ⚠️. Un même roman peut figurer deux fois&nbsp;: le texte original et une version adaptée, chacun dans son cycle. Pour une série, seul le premier tome est classé. Le cycle est un repère, et non un niveau officiel&nbsp;: la maturité et les intérêts varient d'un enfant à l'autre.</p>
             <h3>Symboles ✅ ⚠️</h3>
             <p>✅ Recommandé sans réserve&nbsp;: peut être proposé en confiance.<br>
             ⚠️ Point de vigilance&nbsp;: lisez la rubrique «&nbsp;Recommandation et point de vigilance&nbsp;» de la fiche pour décider si le livre convient à votre enfant.</p>
@@ -1413,7 +1413,15 @@ window.LIVRES = [{"cycle":"1er cycle primaire","age":"environ 6 à 8 ans","no":1
             majBtnFiche();
           });
           majBtnFiche();
-          elFicheCorps.appendChild(btnFicheListe);
+          var actionsFiche = document.createElement("div");
+          actionsFiche.className = "actions-fiche";
+          actionsFiche.appendChild(btnFicheListe);
+          var signaler = document.createElement("a");
+          signaler.className = "btn-signaler";
+          signaler.href = "mailto:ecole.maison.2008@gmail.com?subject=" + encodeURIComponent("Cap sur Littérature — erreur sur la fiche « " + l.titre + " »") + "&body=" + encodeURIComponent("Titre : " + l.titre + "\nISBN : " + l.isbn + "\n\nErreur constatée :\n");
+          signaler.textContent = "✉️ Signaler une erreur";
+          actionsFiche.appendChild(signaler);
+          elFicheCorps.appendChild(actionsFiche);
 
           var hTh = document.createElement("h3");
           hTh.className = "section";
@@ -1456,12 +1464,6 @@ window.LIVRES = [{"cycle":"1er cycle primaire","age":"environ 6 à 8 ans","no":1
           ap.className = "apercu";
           ap.textContent = l.apercu;
           elFicheCorps.appendChild(ap);
-
-          var signaler = document.createElement("a");
-          signaler.className = "btn-signaler";
-          signaler.href = "mailto:ecole.maison.2008@gmail.com?subject=" + encodeURIComponent("Cap sur Littérature — erreur sur la fiche « " + l.titre + " »") + "&body=" + encodeURIComponent("Titre : " + l.titre + "\nISBN : " + l.isbn + "\n\nErreur constatée :\n");
-          signaler.textContent = "✉️ Signaler une erreur sur cette fiche";
-          elFicheCorps.appendChild(signaler);
 
           if (typeof elFiche.showModal === "function") { elFiche.showModal(); }
           else { elFiche.setAttribute("open", ""); }
