@@ -1,4 +1,4 @@
-const CACHE = "cap-sur-litterature-v22";
+const CACHE = "cap-sur-litterature-v23";
 const FICHIERS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting()));

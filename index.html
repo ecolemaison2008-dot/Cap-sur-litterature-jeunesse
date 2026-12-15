@@ -698,6 +698,12 @@
       .aide .point-depart { font-weight: 600; }
       .actions-fiche { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
       .actions-fiche .btn-ajout-fiche { margin: 0; }
+      .sources-det { margin-top: 16px; }
+      .sources-det summary { display: inline-block; cursor: pointer; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--marine); color: var(--marine); background: #fff; font-size: 0.9rem; font-weight: 600; }
+      .sources-det[open] summary { background: #eef2f8; }
+      .sources-det p { margin-top: 10px; }
+      .aide ul.sources { margin: 0 0 8px; padding-left: 22px; }
+      .aide ul.sources li { margin-bottom: 6px; }
       .btn-signaler { display: inline-block; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--marine); color: var(--marine); background: #fff; font-size: 0.88rem; font-weight: 600; text-decoration: none; }
       .btn-signaler:hover { background: #eef2f8; }
     </style>
@@ -800,6 +806,18 @@
             <p>Un court résumé, à la manière d'une quatrième de couverture, pour situer l'histoire et donner envie de lire. Il précise aussi, de façon factuelle, ce qui aide à juger si le livre convient&nbsp;: fin tragique, scène marquante, version retenue.</p>
             <h3>ISBN et couverture</h3>
             <p>Chaque titre donne l'ISBN de l'édition retenue et sa couverture. Copiez l'ISBN dans le catalogue de votre bibliothèque municipale pour trouver le livre&nbsp;; la couverture aide à le reconnaître sur le rayon. Si cette édition n'est pas disponible, cherchez par titre et auteur&nbsp;: une autre édition du même texte convient.</p>
+            <details class="sources-det">
+              <summary>📚 Sources consultées</summary>
+              <p>Sites consultés pour sélectionner, classer et vérifier les livres de cette liste.</p>
+              <ul class="sources">
+                <li><a href="https://constellations.education.gouv.qc.ca" target="_blank" rel="noopener">Constellations (ministère de l&#x27;Éducation du Québec)</a></li>
+                <li><a href="https://www.communication-jeunesse.qc.ca" target="_blank" rel="noopener">Communication-Jeunesse</a></li>
+                <li><a href="https://www.leslibraires.ca" target="_blank" rel="noopener">Les libraires (Québec)</a></li>
+                <li><a href="https://hachette.com/en/publisher/le-livre-de-poche-jeunesse" target="_blank" rel="noopener">Livre de Poche Jeunesse (Hachette)</a></li>
+                <li><a href="https://www.ricochet-jeunes.org" target="_blank" rel="noopener">Ricochet</a></li>
+                <li><a href="https://www.goodreads.com/review/list/165513893-ka-lam?shelf=approuv%C3%A9s" target="_blank" rel="noopener">Goodreads – étagère « approuvés » de Ka Lam</a></li>
+              </ul>
+            </details>
           </div>
         </details>
       </section>
