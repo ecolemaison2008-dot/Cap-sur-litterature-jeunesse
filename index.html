@@ -636,6 +636,13 @@
         font-size: 0.85rem; font-weight: 700; white-space: nowrap; box-shadow: none; cursor: pointer;
       }
       .topbar-droite .onglet-btn:hover { background: rgba(255,255,255,0.22); }
+      .topbar-droite a.onglet-btn { text-decoration: none; }
+      body[data-vue="pc"] .brand { flex: 1 1 auto; }
+      body[data-vue="pc"] .topbar-droite { flex: 0 0 auto; flex-wrap: nowrap; }
+      .topbar-droite .btn-suggerer { background: var(--jaune-pale); color: var(--marine); border-color: var(--jaune-pale); }
+      .topbar-droite .btn-suggerer:hover { background: #fbe9a6; }
+      .btn-suggerer .plus-livre { font-weight: 800; font-size: 1.05em; letter-spacing: 1px; }
+      @media (max-width: 1279px) { body[data-vue="pc"] .topbar-droite .lbl-long { display: none; } body[data-vue="pc"] .topbar-droite .lbl-court { display: inline; } }
       .topbar-droite .onglet-btn.actif { background: rgba(255,255,255,0.26); border-color: var(--jaune-pale); }
       .topbar-droite .onglet-btn .compteur-liste { background: var(--jaune-pale); color: var(--marine); }
       .lbl-court { display: none; }
@@ -680,7 +687,7 @@
 
       /* Téléphone : en-tête empilé, boutons sur une ligne */
       body[data-vue="tel"] .topbar { flex-direction: column; align-items: stretch; gap: 10px; }
-      body[data-vue="tel"] .topbar-droite { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      body[data-vue="tel"] .topbar-droite { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
       body[data-vue="tel"] .topbar-droite .onglet-btn { width: 100%; padding: 7px 6px; font-size: 0.78rem; white-space: normal; text-align: center; line-height: 1.2; }
       body[data-vue="tel"] .lbl-long { display: none; }
       body[data-vue="tel"] .lbl-court { display: inline; }
@@ -722,6 +729,7 @@
           <button type="button" class="onglet-btn" id="btn-accueil"><span class="lbl-long">🏠 Accueil / Comment utiliser</span><span class="lbl-court">🏠 Accueil</span></button>
           <button type="button" class="onglet-btn" id="btn-ma-liste">📋 Ma liste <span class="compteur-liste" id="compteur-liste">0</span></button>
           <button type="button" class="onglet-btn btn-installer" id="btn-installer"><span class="lbl-long">📲 Ajouter à l’écran d’accueil</span><span class="lbl-court">📲 Installer</span></button>
+          <a class="onglet-btn btn-suggerer" id="btn-suggerer" href="https://tally.so/r/Eq1bgl" target="_blank" rel="noopener"><span class="plus-livre" aria-hidden="true">+📖</span><span class="lbl-long">Suggérer un livre</span><span class="lbl-court">Suggérer</span></a>
         </div>
       </header>
 
