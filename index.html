@@ -1562,5 +1562,229 @@ window.LIVRES = [{"cycle":"1er cycle primaire","age":"environ 6 à 8 ans","no":1
         aide.addEventListener("click", function (e) { if (e.target === aide) aide.close(); });
       })();
     </script>
+    <script>
+      /* Mode admin : correction d'une fiche directement depuis l'app.
+         Invisible pour les visiteurs : rien ne s'affiche sans le jeton personnel enregistré sur l'appareil. */
+      (function () {
+        "use strict";
+        var DEPOT = "ecolemaison2008-dot/Cap-sur-litterature-jeunesse";
+        var API = "https://api.github.com/repos/" + DEPOT + "/contents/index.html";
+        var CLE = "capAdminJeton";
+        function jeton() { try { return localStorage.getItem(CLE) || ""; } catch (e) { return ""; } }
+        function garder(v) { try { if (v) localStorage.setItem(CLE, v); else localStorage.removeItem(CLE); } catch (e) {} }
+
+        var css = document.createElement("style");
+        css.textContent =
+          "dialog.adm{border:0;border-radius:18px;padding:0;width:min(560px,94vw);max-height:92vh;box-shadow:0 10px 30px rgba(11,31,77,.3);color:#14213d;font:inherit}" +
+          "dialog.adm::backdrop{background:rgba(10,16,12,.6)}" +
+          ".adm-corps{padding:20px;overflow-y:auto;max-height:90vh}" +
+          ".adm h2{margin:0 0 12px;font-size:1.25rem;color:#0b1f4d}" +
+          ".adm label{display:block;font-weight:700;margin:12px 0 4px;font-size:.92rem}" +
+          ".adm input[type=text],.adm input[type=password],.adm select,.adm textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #b9c3b6;border-radius:10px;font:inherit;background:#fff;color:#14213d}" +
+          ".adm textarea{min-height:90px;resize:vertical}" +
+          ".adm .aide{font-size:.82rem;color:#667085;margin:3px 0 0}" +
+          ".adm .rang{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}" +
+          ".adm button{font:inherit;font-weight:700;padding:10px 16px;border-radius:12px;border:2px solid #0b1f4d;background:#fff;color:#0b1f4d;cursor:pointer}" +
+          ".adm button.principal{background:#0b1f4d;color:#fff}" +
+          ".adm button[disabled]{opacity:.5;cursor:wait}" +
+          ".adm .msg{margin-top:12px;font-weight:600}" +
+          ".adm .msg.err{color:#8c3b2e}.adm .msg.ok{color:#0b6b43}" +
+          ".adm .lien{border:0;background:none;text-decoration:underline;font-weight:400;font-size:.82rem;padding:0;color:#667085}" +
+          ".btn-modifier-adm{font:inherit;font-weight:700;padding:10px 16px;border-radius:12px;border:2px solid #0b1f4d;background:#f5dc7a;color:#14213d;cursor:pointer;font-size:.88rem}";
+        document.head.appendChild(css);
+
+        function el(tag, attrs, texte) {
+          var e = document.createElement(tag);
+          if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+          if (texte) e.textContent = texte;
+          return e;
+        }
+        function ouvrir(d) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+        function dialogue() {
+          var d = el("dialog", { "class": "adm" });
+          var c = el("div", { "class": "adm-corps" });
+          d.appendChild(c);
+          document.body.appendChild(d);
+          d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+          d.addEventListener("close", function () { if (d.parentNode) d.parentNode.removeChild(d); });
+          return { d: d, c: c };
+        }
+
+        function utf8vers64(txt) {
+          var octets = new TextEncoder().encode(txt), bin = "";
+          for (var i = 0; i < octets.length; i += 0x8000) bin += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000));
+          return btoa(bin);
+        }
+        function b64versUtf8(b64) {
+          var bin = atob(b64.replace(/\s/g, "")), o = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i);
+          return new TextDecoder("utf-8").decode(o);
+        }
+        function entetes() {
+          return { Authorization: "Bearer " + jeton(), Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+        }
+        function erreurHttp(r) {
+          if (r.status === 401) return "Le jeton est refusé ou expiré. Quittez le mode admin et collez un nouveau jeton.";
+          if (r.status === 403 || r.status === 404) return "Le jeton n'a pas le droit de modifier ce dépôt (il faut « Contents : Read and write » sur Cap-sur-litterature-jeunesse).";
+          if (r.status === 409 || r.status === 422) return "Le fichier a changé entre-temps. Rechargez la page et recommencez.";
+          return "Erreur GitHub (" + r.status + "). Rien n'a été modifié.";
+        }
+
+        /* ---------- Activation (une seule fois par appareil) ---------- */
+        function demanderJeton() {
+          var x = dialogue();
+          x.c.appendChild(el("h2", null, "Mode admin"));
+          x.c.appendChild(el("p", null, "Collez votre jeton personnel GitHub. Il reste uniquement sur cet appareil."));
+          var champ = el("input", { type: "password", autocomplete: "off", "aria-label": "Jeton GitHub" });
+          x.c.appendChild(champ);
+          var msg = el("p", { "class": "msg", role: "status" });
+          var rang = el("div", { "class": "rang" });
+          var ok = el("button", { type: "button", "class": "principal" }, "Activer");
+          var non = el("button", { type: "button" }, "Annuler");
+          rang.appendChild(ok); rang.appendChild(non);
+          x.c.appendChild(rang); x.c.appendChild(msg);
+          non.addEventListener("click", function () { x.d.close(); });
+          ok.addEventListener("click", function () {
+            var v = champ.value.trim();
+            if (!v) return;
+            ok.disabled = true; msg.className = "msg"; msg.textContent = "Vérification…";
+            fetch("https://api.github.com/repos/" + DEPOT, { headers: { Authorization: "Bearer " + v, Accept: "application/vnd.github+json" } })
+              .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+              .then(function (j) {
+                if (!(j.permissions && j.permissions.push)) { msg.className = "msg err"; msg.textContent = "Ce jeton ne permet pas de modifier le dépôt."; ok.disabled = false; return; }
+                garder(v);
+                msg.className = "msg ok"; msg.textContent = "Mode admin activé ✓ Ouvrez une fiche : le bouton « Modifier » y apparaît.";
+                setTimeout(function () { x.d.close(); }, 1600);
+              })
+              .catch(function () { msg.className = "msg err"; msg.textContent = "Jeton refusé. Vérifiez qu'il est complet et non expiré."; ok.disabled = false; });
+          });
+          ouvrir(x.d); champ.focus();
+        }
+        try {
+          if (/(^|[?&#])admin(\b|=|&|$)/.test(location.search + location.hash)) {
+            history.replaceState(null, "", location.pathname);
+            setTimeout(demanderJeton, 300);
+          }
+        } catch (e) {}
+
+        /* ---------- Formulaire de correction ---------- */
+        function statutDe(r) { return (r || "").split("\n")[0]; }
+        function noteDe(r) { return (r || "").split("\n").slice(1).join("\n"); }
+        function typeReco(r) { r = r || ""; if (r.indexOf("📖") === 0) return "accomp"; if (r.indexOf("⚠") === 0) return "note"; return "ok"; }
+
+        function formulaire(l) {
+          var x = dialogue();
+          x.c.appendChild(el("h2", null, "Corriger la fiche"));
+          var champs = {};
+          function ajout(cle, libelle, valeur, multi, aide) {
+            x.c.appendChild(el("label", { "for": "adm-" + cle }, libelle));
+            var f = multi ? el("textarea", { id: "adm-" + cle }) : el("input", { type: "text", id: "adm-" + cle });
+            f.value = valeur || "";
+            x.c.appendChild(f);
+            if (aide) x.c.appendChild(el("p", { "class": "aide" }, aide));
+            champs[cle] = f;
+          }
+          ajout("titre", "Titre", l.titre);
+          ajout("auteur", "Auteur", l.auteur);
+          ajout("editeur", "Éditeur", l.editeur);
+          ajout("themes", "Thèmes", (l.themes || []).join(", "), false, "Séparés par des virgules.");
+
+          x.c.appendChild(el("label", { "for": "adm-statut" }, "Statut"));
+          var sel = el("select", { id: "adm-statut" });
+          var vus = {};
+          (window.LIVRES || []).forEach(function (b) { var s = statutDe(b.recommandation); if (s && !vus[s]) { vus[s] = 1; sel.appendChild(el("option", { value: s }, s)); } });
+          sel.value = statutDe(l.recommandation);
+          x.c.appendChild(sel); champs.statut = sel;
+          ajout("note", "Note (point de vigilance)", noteDe(l.recommandation), true);
+          ajout("apercu", "Aperçu du livre", l.apercu, true);
+
+          var msg = el("p", { "class": "msg", role: "status" });
+          var rang = el("div", { "class": "rang" });
+          var sauver = el("button", { type: "button", "class": "principal" }, "Enregistrer");
+          var annuler = el("button", { type: "button" }, "Annuler");
+          rang.appendChild(sauver); rang.appendChild(annuler);
+          var quitter = el("button", { type: "button", "class": "lien" }, "Quitter le mode admin sur cet appareil");
+          x.c.appendChild(rang); x.c.appendChild(msg); x.c.appendChild(quitter);
+          annuler.addEventListener("click", function () { x.d.close(); });
+          quitter.addEventListener("click", function () { garder(""); x.d.close(); document.querySelectorAll(".btn-modifier-adm").forEach(function (b) { b.remove(); }); });
+
+          sauver.addEventListener("click", function () {
+            var chg = {};
+            ["titre", "auteur", "editeur", "apercu"].forEach(function (k) {
+              var v = champs[k].value.trim();
+              if (v !== (l[k] || "")) chg[k] = v;
+            });
+            var th = champs.themes.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+            if (th.join("|") !== (l.themes || []).join("|")) chg.themes = th;
+            var st = champs.statut.value, nt = champs.note.value.trim();
+            if (st !== statutDe(l.recommandation) || nt !== noteDe(l.recommandation).trim()) chg.recommandation = st + (nt ? "\n" + nt : "");
+            if (chg.titre === "" || chg.auteur === "" || chg.apercu === "") { msg.className = "msg err"; msg.textContent = "Le titre, l'auteur et l'aperçu ne peuvent pas être vides."; return; }
+            if (!Object.keys(chg).length) { msg.className = "msg"; msg.textContent = "Aucun changement."; return; }
+            sauver.disabled = true; msg.className = "msg"; msg.textContent = "Enregistrement…";
+            enregistrer(l.isbn, chg, "Correction de la fiche « " + (chg.titre || l.titre) + " » (mode admin)").then(function () {
+              Object.keys(chg).forEach(function (k) { l[k] = chg[k]; });
+              if (chg.recommandation) l._reco = typeReco(chg.recommandation);
+              msg.className = "msg ok";
+              msg.textContent = "Enregistré ✓ Le site public sera à jour dans 1 à 2 minutes. Rechargez la page pour revoir la liste.";
+              var f = document.getElementById("fiche"); if (f && f.open) f.close();
+              setTimeout(function () { x.d.close(); }, 2200);
+            }).catch(function (e) {
+              msg.className = "msg err"; msg.textContent = (e && e.message) || "Échec de l'enregistrement. Rien n'a été modifié.";
+              sauver.disabled = false;
+            });
+          });
+          ouvrir(x.d);
+        }
+
+        /* ---------- Écriture dans le dépôt : un seul fichier, un seul commit ---------- */
+        function enregistrer(isbn, chg, message) {
+          return fetch(API + "?ref=main&t=" + Date.now(), { headers: entetes(), cache: "no-store" }).then(function (r) {
+            if (!r.ok) throw new Error(erreurHttp(r));
+            return r.json();
+          }).then(function (j) {
+            var texte = b64versUtf8(j.content);
+            var marque = "window.LIVRES = ";
+            var debut = texte.indexOf(marque);
+            if (debut < 0) throw new Error("Données introuvables dans le fichier. Rien n'a été modifié.");
+            var fin = texte.indexOf("\n", debut);
+            var ligne = texte.slice(debut + marque.length, fin).trim().replace(/;$/, "");
+            var tab = JSON.parse(ligne);
+            var cible = null;
+            tab.forEach(function (b) { if (b.isbn === isbn) cible = b; });
+            if (!cible) throw new Error("Cette fiche n'existe plus dans le fichier publié. Rechargez la page.");
+            Object.keys(chg).forEach(function (k) { cible[k] = chg[k]; });
+            var nouv = JSON.stringify(tab);
+            if (JSON.parse(nouv).length !== tab.length) throw new Error("Contrôle échoué. Rien n'a été modifié.");
+            var corps = texte.slice(0, debut) + marque + nouv + ";" + texte.slice(fin);
+            return fetch(API, {
+              method: "PUT",
+              headers: Object.assign({ "Content-Type": "application/json" }, entetes()),
+              body: JSON.stringify({ message: message, content: utf8vers64(corps), sha: j.sha, branch: "main" })
+            });
+          }).then(function (r) {
+            if (!r.ok) throw new Error(erreurHttp(r));
+            return r.json();
+          });
+        }
+
+        /* ---------- Bouton « Modifier » dans chaque fiche (seulement si le mode admin est actif) ---------- */
+        var corps = document.getElementById("fiche-corps");
+        if (corps) {
+          new MutationObserver(function () {
+            if (!jeton()) return;
+            var zone = corps.querySelector(".actions-fiche");
+            if (!zone || zone.querySelector(".btn-modifier-adm")) return;
+            var s = corps.querySelector(".isbn-ligne > span");
+            if (!s) return;
+            var isbn = s.textContent, livre = null;
+            (window.LIVRES || []).forEach(function (b) { if (b.isbn === isbn) livre = b; });
+            if (!livre) return;
+            var b = el("button", { type: "button", "class": "btn-modifier-adm" }, "✏️ Modifier");
+            b.addEventListener("click", function () { formulaire(livre); });
+            zone.appendChild(b);
+          }).observe(corps, { childList: true, subtree: true });
+        }
+      })();
+    </script>
   </body>
 </html>
